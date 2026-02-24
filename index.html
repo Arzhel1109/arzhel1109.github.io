@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cotizador - Laboratorio Hemocentro</title>
+    
+    <script src="local.js"></script>
+    <script src="otros.js"></script>
+
+    <style>
+        :root {
+            --primary: #8e1c1c; 
+            --light: #f4f7f6;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            background: var(--primary);
+            color: var(--white);
+            width: 100%;
+            padding: 1.5rem 0;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 95%;
+            margin: 2rem 0;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--white);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        input#buscador {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .exam-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .btn-add {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 5px;
+        }
+
+        .total-box {
+            margin-top: 20px;
+            padding: 15px;
+            text-align: right;
+            border: 1px solid var(--primary);
+            border-radius: 8px;
+            background: #fdf2f2;
+        }
+
+        .total-amount { 
+            font-size: 1.5rem; 
+            font-weight: bold; 
+            color: var(--primary); 
+        }
+
+        /* BOTÓN VERDE DE TU IMAGEN */
+        .btn-print {
+            width: 100%;
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        /* ESTILOS DE IMPRESIÓN PROFESIONAL */
+        @media print {
+            body { background: white; }
+            header { background: white !important; color: black !important; padding: 10px 0; }
+            header h1 { font-size: 2.2rem; }
+            header::after {
+                content: "";
+                display: block;
+                width: 100%;
+                height: 3px;
+                background: black;
+                margin-top: 15px;
+            }
+            .container { display: block; width: 100%; margin: 0; }
+            .card { box-shadow: none; border: none; width: 100%; padding: 0; }
+            #buscador, .btn-add, .btn-print, .card:first-child, .delete-btn {
+                display: none !important;
+            }
+            .total-box { border: none; border-top: 2px solid black; background: none; margin-top: 20px; }
+            .total-amount { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Laboratorio Hemocentro</h1>
+    <p>Excelencia en Diagnóstico Clínico</p>
+</header>
+
+<div class="container">
+    <div class="card">
+        <h3>Exámenes Disponibles</h3>
+        <input type="text" id="buscador" placeholder="🔍 Buscar examen...">
+        <div id="lista-examenes"></div>
+    </div>
+
+    <div class="card">
+        <h3>Tu Presupuesto - Presupuesto Oficial</h3>
+        <div id="carrito-vacio" style="color: #888; text-align: center; padding: 20px;">No hay exámenes seleccionados.</div>
+        <div id="lista-carrito"></div>
+        <div class="total-box">
+            <span class="total-amount">Total a Pagar: $<span id="total-precio">0.00</span></span>
+        </div>
+        <button class="btn-print" onclick="window.print()">🖨️ Imprimir Presupuesto</button>
+    </div>
+</div>
+
+<script>
+    // Unimos las listas de ambos archivos
+    let examenes = [];
+    if (typeof examenesLocal !== 'undefined' && typeof examenesOtros !== 'undefined') {
+        examenes = [...examenesLocal, ...examenesOtros];
+    }
+
+    let carrito = [];
+
+    function renderizar(filtro = "") {
+        const contenedor = document.getElementById('lista-examenes');
+        contenedor.innerHTML = '';
+        const filtrados = examenes.filter(ex => ex.nombre.toLowerCase().includes(filtro.toLowerCase()));
+        
+        filtrados.forEach(ex => {
+            const div = document.createElement('div');
+            div.className = 'exam-item';
+            div.innerHTML = `<span>${ex.nombre} (<b>$${ex.precio.toFixed(2)}</b>)</span>
+                             <button class="btn-add" onclick="agregar(${ex.id})">Añadir</button>`;
+            contenedor.appendChild(div);
+        });
+    }
+
+    function agregar(id) {
+        const ex = examenes.find(e => e.id === id);
+        carrito.push({...ex, uid: Date.now() + Math.random()});
+        actualizar();
+    }
+
+    function eliminar(uid) {
+        carrito = carrito.filter(item => item.uid !== uid);
+        actualizar();
+    }
+
+    function actualizar() {
+        const lista = document.getElementById('lista-carrito');
+        const totalTxt = document.getElementById('total-precio');
+        const aviso = document.getElementById('carrito-vacio');
+        lista.innerHTML = '';
+        let total = 0;
+        aviso.style.display = carrito.length === 0 ? 'block' : 'none';
+        
+        carrito.forEach(item => {
+            total += item.precio;
+            const div = document.createElement('div');
+            div.className = 'cart-item';
+            div.innerHTML = `<span>${item.nombre}</span>
+                             <span>$${item.precio.toFixed(2)} 
+                             <button class="delete-btn" onclick="eliminar(${item.uid})" style="color:red; border:none; background:none; cursor:pointer; font-weight:bold; margin-left:10px;">✕</button></span>`;
+            lista.appendChild(div);
+        });
+        totalTxt.innerText = total.toFixed(2);
+    }
+
+    document.getElementById('buscador').addEventListener('input', (e) => renderizar(e.target.value));
+    
+    // Asegura que la lista cargue al abrir
+    window.onload = () => renderizar();
+</script>
+</body>
+</html>
